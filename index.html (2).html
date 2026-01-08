@@ -1,0 +1,606 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Neon Drawing Canvas</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #0a0a0a, #1a1a2e);
+            color: #fff;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 25px;
+            width: 100%;
+            max-width: 900px;
+        }
+
+        h1 {
+            font-size: 2.8rem;
+            margin-bottom: 10px;
+            text-transform: uppercase;
+            letter-spacing: 3px;
+            text-shadow: 0 0 10px #00ffff, 0 0 20px #00ffff, 0 0 30px #00ffff;
+            color: #00ffff;
+        }
+
+        .subtitle {
+            color: #a0a0ff;
+            font-size: 1.1rem;
+            margin-bottom: 20px;
+        }
+
+        .container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 25px;
+            width: 100%;
+            max-width: 900px;
+            justify-content: center;
+        }
+
+        /* Canvas Section */
+        .canvas-section {
+            flex: 1;
+            min-width: 500px;
+        }
+
+        .canvas-container {
+            background-color: #111122;
+            border-radius: 12px;
+            padding: 15px;
+            box-shadow: 0 0 15px rgba(0, 255, 255, 0.3);
+            border: 2px solid #00ffff;
+        }
+
+        #drawing-canvas {
+            background-color: #050510;
+            border-radius: 8px;
+            cursor: crosshair;
+            display: block;
+            width: 100%;
+            height: 500px;
+            box-shadow: inset 0 0 10px rgba(0, 0, 0, 0.8);
+        }
+
+        /* Controls Section */
+        .controls-section {
+            flex: 1;
+            min-width: 300px;
+            background-color: #111122;
+            border-radius: 12px;
+            padding: 25px;
+            box-shadow: 0 0 15px rgba(255, 0, 255, 0.3);
+            border: 2px solid #ff00ff;
+        }
+
+        .control-group {
+            margin-bottom: 25px;
+        }
+
+        h2 {
+            color: #ff00ff;
+            margin-bottom: 15px;
+            font-size: 1.5rem;
+            text-shadow: 0 0 5px #ff00ff;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        h2 i {
+            color: #00ffff;
+        }
+
+        /* Color Picker */
+        .color-options {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 12px;
+        }
+
+        .color-option {
+            width: 100%;
+            aspect-ratio: 1;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s;
+            border: 3px solid transparent;
+            box-shadow: 0 0 8px rgba(255, 255, 255, 0.1);
+        }
+
+        .color-option:hover {
+            transform: scale(1.1);
+            box-shadow: 0 0 12px currentColor;
+        }
+
+        .color-option.active {
+            border-color: #fff;
+            box-shadow: 0 0 15px currentColor;
+        }
+
+        /* Brush Size */
+        .brush-size-container {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        #brush-size-slider {
+            flex: 1;
+            -webkit-appearance: none;
+            height: 10px;
+            background: linear-gradient(to right, #00ffff, #ff00ff);
+            border-radius: 5px;
+            outline: none;
+        }
+
+        #brush-size-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 22px;
+            height: 22px;
+            border-radius: 50%;
+            background: #fff;
+            cursor: pointer;
+            box-shadow: 0 0 10px #00ffff;
+        }
+
+        #brush-size-value {
+            font-weight: bold;
+            color: #00ffff;
+            font-size: 1.2rem;
+            min-width: 40px;
+            text-align: center;
+        }
+
+        .brush-preview {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            margin: 10px auto;
+            background-color: currentColor;
+            border: 2px solid #fff;
+        }
+
+        /* Tools */
+        .tools-container {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+        }
+
+        .tool-btn {
+            padding: 12px;
+            border: none;
+            border-radius: 8px;
+            background: linear-gradient(145deg, #222244, #1a1a33);
+            color: white;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            font-weight: 600;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.3);
+        }
+
+        .tool-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 6px 12px rgba(0, 0, 0, 0.5);
+        }
+
+        .tool-btn:active {
+            transform: translateY(0);
+        }
+
+        .tool-btn.clear {
+            background: linear-gradient(145deg, #ff3366, #cc0044);
+            color: white;
+        }
+
+        .tool-btn.save {
+            background: linear-gradient(145deg, #00cc66, #00994d);
+            color: white;
+        }
+
+        .tool-btn.eraser {
+            background: linear-gradient(145deg, #ffaa00, #ff8800);
+            color: white;
+        }
+
+        .tool-btn.undo {
+            background: linear-gradient(145deg, #9966ff, #6600cc);
+            color: white;
+        }
+
+        /* Footer */
+        .footer {
+            margin-top: 30px;
+            text-align: center;
+            color: #a0a0ff;
+            font-size: 0.9rem;
+            padding: 15px;
+            width: 100%;
+            max-width: 900px;
+            border-top: 1px solid #333355;
+        }
+
+        .instructions {
+            background-color: rgba(0, 0, 0, 0.3);
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 20px;
+            color: #ccccff;
+            font-size: 0.95rem;
+            line-height: 1.5;
+        }
+
+        /* Responsive */
+        @media (max-width: 850px) {
+            .container {
+                flex-direction: column;
+            }
+            
+            .canvas-section, .controls-section {
+                min-width: 100%;
+            }
+            
+            h1 {
+                font-size: 2.2rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1><i class="fas fa-paint-brush"></i> Neon Drawing Canvas</h1>
+        <p class="subtitle">Create glowing art with neon colors</p>
+    </div>
+
+    <div class="container">
+        <section class="canvas-section">
+            <div class="canvas-container">
+                <canvas id="drawing-canvas" width="800" height="500">
+                    Your browser does not support the canvas element.
+                </canvas>
+            </div>
+        </section>
+
+        <section class="controls-section">
+            <div class="control-group">
+                <h2><i class="fas fa-palette"></i> Colors</h2>
+                <div class="color-options">
+                    <!-- Neon colors will be added by JavaScript -->
+                </div>
+                <div class="brush-preview" id="brush-preview"></div>
+            </div>
+
+            <div class="control-group">
+                <h2><i class="fas fa-brush"></i> Brush Size</h2>
+                <div class="brush-size-container">
+                    <span>Small</span>
+                    <input type="range" id="brush-size-slider" min="2" max="50" value="10">
+                    <span>Large</span>
+                    <div id="brush-size-value">10</div>
+                </div>
+            </div>
+
+            <div class="control-group">
+                <h2><i class="fas fa-tools"></i> Tools</h2>
+                <div class="tools-container">
+                    <button class="tool-btn clear" id="clear-btn">
+                        <i class="fas fa-trash-alt"></i> Clear Canvas
+                    </button>
+                    <button class="tool-btn save" id="save-btn">
+                        <i class="fas fa-download"></i> Save Drawing
+                    </button>
+                    <button class="tool-btn eraser" id="eraser-btn">
+                        <i class="fas fa-eraser"></i> Eraser
+                    </button>
+                    <button class="tool-btn undo" id="undo-btn">
+                        <i class="fas fa-undo"></i> Undo
+                    </button>
+                </div>
+            </div>
+
+            <div class="instructions">
+                <p><i class="fas fa-lightbulb"></i> <strong>Tip:</strong> Click and drag on the canvas to draw. Use the eraser tool to remove parts of your drawing. You can save your artwork by clicking "Save Drawing".</p>
+            </div>
+        </section>
+    </div>
+
+    <div class="footer">
+        <p>Neon Drawing App | Made with HTML, CSS & JavaScript</p>
+        <p>Click and drag to create your masterpiece!</p>
+    </div>
+
+    <script>
+        // Canvas setup
+        const canvas = document.getElementById('drawing-canvas');
+        const ctx = canvas.getContext('2d');
+        const brushSizeSlider = document.getElementById('brush-size-slider');
+        const brushSizeValue = document.getElementById('brush-size-value');
+        const clearBtn = document.getElementById('clear-btn');
+        const saveBtn = document.getElementById('save-btn');
+        const eraserBtn = document.getElementById('eraser-btn');
+        const undoBtn = document.getElementById('undo-btn');
+        const colorOptions = document.querySelector('.color-options');
+        const brushPreview = document.getElementById('brush-preview');
+
+        // Drawing state
+        let isDrawing = false;
+        let currentColor = '#00ffff'; // Neon cyan default
+        let currentBrushSize = 10;
+        let isErasing = false;
+        let lastX = 0;
+        let lastY = 0;
+        let drawingHistory = [];
+        let historyIndex = -1;
+
+        // Neon color palette
+        const neonColors = [
+            '#00ffff', // Cyan
+            '#ff00ff', // Magenta
+            '#ffff00', // Yellow
+            '#00ff00', // Green
+            '#ff3300', // Orange
+            '#3366ff', // Blue
+            '#ff0066', // Pink
+            '#9900ff', // Purple
+            '#00ff99', // Mint
+            '#ffaa00', // Amber
+            '#ff6600', // Bright Orange
+            '#33ffff'  // Light Cyan
+        ];
+
+        // Initialize canvas
+        function initCanvas() {
+            // Set canvas background
+            ctx.fillStyle = '#050510';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            
+            // Save initial state to history
+            saveToHistory();
+            
+            // Set line properties
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
+        }
+
+        // Create color options
+        function createColorOptions() {
+            neonColors.forEach(color => {
+                const colorDiv = document.createElement('div');
+                colorDiv.className = 'color-option';
+                if (color === currentColor) colorDiv.classList.add('active');
+                colorDiv.style.backgroundColor = color;
+                colorDiv.style.boxShadow = `0 0 10px ${color}`;
+                colorDiv.setAttribute('data-color', color);
+                
+                colorDiv.addEventListener('click', () => {
+                    // Remove active class from all colors
+                    document.querySelectorAll('.color-option').forEach(option => {
+                        option.classList.remove('active');
+                    });
+                    
+                    // Add active class to selected color
+                    colorDiv.classList.add('active');
+                    
+                    // Set current color
+                    currentColor = color;
+                    isErasing = false;
+                    eraserBtn.innerHTML = '<i class="fas fa-eraser"></i> Eraser';
+                    
+                    // Update brush preview
+                    updateBrushPreview();
+                });
+                
+                colorOptions.appendChild(colorDiv);
+            });
+        }
+
+        // Update brush preview
+        function updateBrushPreview() {
+            brushPreview.style.backgroundColor = currentColor;
+            brushPreview.style.boxShadow = `0 0 15px ${currentColor}`;
+            brushPreview.style.width = `${currentBrushSize * 2}px`;
+            brushPreview.style.height = `${currentBrushSize * 2}px`;
+        }
+
+        // Save canvas state to history
+        function saveToHistory() {
+            // Remove any future states if we're not at the end of history
+            if (historyIndex < drawingHistory.length - 1) {
+                drawingHistory = drawingHistory.slice(0, historyIndex + 1);
+            }
+            
+            // Save current canvas state
+            drawingHistory.push(canvas.toDataURL());
+            historyIndex++;
+        }
+
+        // Undo last drawing action
+        function undo() {
+            if (historyIndex > 0) {
+                historyIndex--;
+                const img = new Image();
+                img.onload = function() {
+                    ctx.clearRect(0, 0, canvas.width, canvas.height);
+                    ctx.drawImage(img, 0, 0);
+                };
+                img.src = drawingHistory[historyIndex];
+            }
+        }
+
+        // Start drawing
+        function startDrawing(e) {
+            isDrawing = true;
+            [lastX, lastY] = getMousePos(e);
+            
+            // Begin a new path
+            ctx.beginPath();
+            ctx.moveTo(lastX, lastY);
+        }
+
+        // Draw
+        function draw(e) {
+            if (!isDrawing) return;
+            
+            e.preventDefault();
+            
+            const [x, y] = getMousePos(e);
+            
+            // Set drawing style
+            if (isErasing) {
+                ctx.strokeStyle = '#050510';
+                ctx.globalCompositeOperation = 'destination-out';
+            } else {
+                ctx.strokeStyle = currentColor;
+                ctx.globalCompositeOperation = 'source-over';
+                ctx.shadowBlur = 15;
+                ctx.shadowColor = currentColor;
+            }
+            
+            ctx.lineWidth = currentBrushSize;
+            
+            // Draw line
+            ctx.lineTo(x, y);
+            ctx.stroke();
+            
+            [lastX, lastY] = [x, y];
+        }
+
+        // Stop drawing
+        function stopDrawing() {
+            if (isDrawing) {
+                isDrawing = false;
+                ctx.closePath();
+                
+                // Save to history after drawing is complete
+                saveToHistory();
+                
+                // Reset shadow
+                ctx.shadowBlur = 0;
+                ctx.shadowColor = 'transparent';
+            }
+        }
+
+        // Get mouse position relative to canvas
+        function getMousePos(e) {
+            const rect = canvas.getBoundingClientRect();
+            let clientX, clientY;
+            
+            if (e.type.includes('touch')) {
+                clientX = e.touches[0].clientX;
+                clientY = e.touches[0].clientY;
+            } else {
+                clientX = e.clientX;
+                clientY = e.clientY;
+            }
+            
+            return [
+                clientX - rect.left,
+                clientY - rect.top
+            ];
+        }
+
+        // Clear canvas
+        function clearCanvas() {
+            if (confirm('Clear the entire canvas? This cannot be undone.')) {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                ctx.fillStyle = '#050510';
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+                
+                // Save cleared state to history
+                saveToHistory();
+            }
+        }
+
+        // Save drawing as image
+        function saveDrawing() {
+            const link = document.createElement('a');
+            link.download = 'neon-drawing.png';
+            link.href = canvas.toDataURL('image/png');
+            link.click();
+        }
+
+        // Toggle eraser
+        function toggleEraser() {
+            isErasing = !isErasing;
+            
+            if (isErasing) {
+                eraserBtn.innerHTML = '<i class="fas fa-paint-brush"></i> Brush';
+                eraserBtn.style.background = 'linear-gradient(145deg, #00ffff, #0088cc)';
+            } else {
+                eraserBtn.innerHTML = '<i class="fas fa-eraser"></i> Eraser';
+                eraserBtn.style.background = 'linear-gradient(145deg, #ffaa00, #ff8800)';
+            }
+            
+            updateBrushPreview();
+        }
+
+        // Initialize the app
+        function initApp() {
+            initCanvas();
+            createColorOptions();
+            updateBrushPreview();
+            
+            // Event listeners for mouse
+            canvas.addEventListener('mousedown', startDrawing);
+            canvas.addEventListener('mousemove', draw);
+            canvas.addEventListener('mouseup', stopDrawing);
+            canvas.addEventListener('mouseout', stopDrawing);
+            
+            // Event listeners for touch
+            canvas.addEventListener('touchstart', (e) => {
+                e.preventDefault();
+                startDrawing(e);
+            });
+            canvas.addEventListener('touchmove', (e) => {
+                e.preventDefault();
+                draw(e);
+            });
+            canvas.addEventListener('touchend', (e) => {
+                e.preventDefault();
+                stopDrawing();
+            });
+            
+            // Brush size slider
+            brushSizeSlider.addEventListener('input', () => {
+                currentBrushSize = parseInt(brushSizeSlider.value);
+                brushSizeValue.textContent = currentBrushSize;
+                updateBrushPreview();
+            });
+            
+            // Control buttons
+            clearBtn.addEventListener('click', clearCanvas);
+            saveBtn.addEventListener('click', saveDrawing);
+            eraserBtn.addEventListener('click', toggleEraser);
+            undoBtn.addEventListener('click', undo);
+            
+            // Prevent context menu on canvas
+            canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+        }
+
+        // Start the app when page loads
+        window.addEventListener('load', initApp);
+    </script>
+</body>
+</html>
